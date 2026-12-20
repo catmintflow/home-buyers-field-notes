@@ -1,0 +1,46 @@
+name: Update mortgage rates
+
+on:
+  schedule:
+    # Freddie Mac publishes Thursdays around noon ET; FRED follows later in the day.
+    - cron: "0 23 * * 4"   # Thursday 23:00 UTC (6 pm EST / 7 pm EDT)
+    - cron: "0 13 * * 5"   # Friday 13:00 UTC retry, in case FRED was late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-rates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Fetch and validate FRED MORTGAGE30US
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python scripts/fetch_rates.py --out data/rates.json
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/rates.json && git ls-files --error-unmatch data/rates.json >/dev/null 2>&1; then
+            echo "Data unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rates.json
+          git commit -m "Update mortgage rates ($(python -c 'import json;d=json.load(open("data/rates.json"));print(d["dates"][-1])'))"
+          git push

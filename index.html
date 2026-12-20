@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Buyers Field Notes</title>
+<meta name="claude:search" content="Prototype tool for new homeowners. A line chart shows two years of weekly 30-year mortgage rates, a two-loan comparison shows how rate and down payment change the monthly payment, total interest and balance over time, and a short exercise checks your answers. Resembles a mortgage rate tracker with a hands-on practice problem.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F7F6;--ink:#12303A;--muted:#4F6A70;--rule:#C5D3CF;--accent:#1F6F78;--mark:#C98F00;--good:#1E7A4F;--bad:#B3402A;--field:#FFFFFF;--hl:#FFF3B8;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0F1B1F;--ink:#E6EFED;--muted:#9DB3B2;--rule:#2A3E43;--accent:#5FB5BD;--mark:#F0BF3A;--good:#5CC48F;--bad:#F08A72;--field:#16272C;--hl:#3B3513;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0F1B1F;--ink:#E6EFED;--muted:#9DB3B2;--rule:#2A3E43;--accent:#5FB5BD;--mark:#F0BF3A;--good:#5CC48F;--bad:#F08A72;--field:#16272C;--hl:#3B3513;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 56px}
+h1,h2,.big{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15}
+h2{font-size:1.4rem;margin-bottom:6px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+header p{max-width:60ch;margin-top:8px}
+section{border-top:2px solid var(--ink);margin-top:36px;padding-top:18px}
+.hero-top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-bottom:6px}
+.big{font-size:clamp(3rem,10vw,5rem);line-height:1;color:var(--ink)}
+.chartbox{position:relative;margin-top:6px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.ax{stroke:var(--rule);stroke-width:1}
+.lbl{fill:var(--muted);font:11px "IBM Plex Sans",sans-serif}
+.line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.now{fill:var(--mark);stroke:var(--paper);stroke-width:2}
+.cur{stroke:var(--mark);stroke-width:1;stroke-dasharray:4 4}
+.hov{stroke:var(--muted);stroke-width:1}
+.readout{min-height:1.6em;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.stats b{display:block;font:600 1.25rem "Source Serif 4",Georgia,serif}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 40px;margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.row label{flex:1}
+input[type=number],select{width:130px;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:3px;padding:6px 8px;text-align:right}
+select{text-align:left}
+input[type=range]{width:150px;accent-color:var(--accent)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.out .row b{font-variant-numeric:tabular-nums}
+.key{font-size:1.5rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+tr.base td{font-weight:600;background:color-mix(in srgb,var(--mark) 18%,transparent)}
+.q{display:grid;grid-template-columns:1fr 130px 110px;gap:8px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.q small{grid-column:1/-1;color:var(--muted)}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+button{font:500 .95rem "IBM Plex Sans",sans-serif;color:var(--paper);background:var(--ink);border:0;border-radius:3px;padding:9px 16px;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+footer{margin-top:40px;border-top:1px solid var(--rule);padding-top:14px}
+footer a{color:inherit;text-underline-offset:2px}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{border-left:4px solid var(--bad);padding:8px 12px;background:color-mix(in srgb,var(--bad) 10%,transparent);max-width:70ch}
+@media (max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.q{grid-template-columns:1fr 110px}.q .res{grid-column:1/-1}}
+@media (prefers-reduced-motion:no-preference){button{transition:opacity .15s}button:hover{opacity:.85}}
+.ci{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px 12px;align-items:center}
+.ci input,.ci select{width:100%;background:var(--hl)}
+.ci b{font-weight:600}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:22px}
+.sw{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.lA{fill:none;stroke:var(--muted);stroke-width:2.5;stroke-dasharray:7 4}
+.lB{fill:none;stroke:var(--accent);stroke-width:2.5}
+.sum{font-weight:500;margin:16px 0 8px;max-width:70ch}
+.lg select{width:auto;text-align:left;background:var(--field)}
+#res td:last-child,#res th:last-child{font-weight:600}
+.mo{margin-top:12px}
+.mbox{display:block;padding:10px 12px;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:3px;font:600 1.25rem "Source Serif 4",Georgia,serif;font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:480px){.mbox{font-size:1rem;padding:8px 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Home Buyers Field Notes</h1>
+<p class="muted">Working title. A prototype for new homeowners: see where today’s mortgage rate sits, test what a rate change does to your payment, then practice on a real problem.</p>
+</header>
+
+<section aria-labelledby="h-rate">
+<h2 id="h-rate">Where today’s rate sits</h2>
+<div class="hero-top">
+<div class="big" id="now">–</div>
+<p class="muted" id="nowtxt" style="max-width:46ch"></p>
+</div>
+<p class="err" id="err" role="alert" hidden>Sorry, the latest mortgage rate data couldn’t be loaded, so the rate chart is unavailable right now. Try refreshing the page in a minute. The loan comparison and exercise below still work.</p>
+<div class="readout" id="readout" aria-live="polite"></div>
+<div class="chartbox"><svg id="chart" viewBox="0 0 900 330" role="img" aria-label="Line chart of the weekly 30-year fixed mortgage rate"></svg></div>
+<div class="stats" id="stats"></div>
+</section>
+
+<section aria-labelledby="h-calc">
+<h2 id="h-calc">Compare two loans</h2>
+<p class="muted">Change the rate, the down payment, or both. Yellow cells are yours to edit. The defaults show a bigger down payment with a slightly lower rate.</p>
+<div class="ci" style="margin-top:12px">
+<span></span><b>Scenario A</b><b>Scenario B</b>
+<label for="price">Home price</label><input id="price" type="number" value="450000" min="0" step="5000"><span class="muted small">Same for both</span>
+<label for="dA">Down payment</label><input id="dA" type="number" value="90000" min="0" step="5000"><input id="dB" type="number" value="135000" min="0" step="5000">
+<label for="rA">Interest rate (%)</label><input id="rA" type="number" value="7.15" min="0.1" max="20" step="0.01"><input id="rB" type="number" value="6.65" min="0.1" max="20" step="0.01">
+<label for="tA">Term</label><select id="tA"><option value="30" selected>30 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select><select id="tB"><option value="30" selected>30 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select>
+</div>
+<div class="ci mo"><b>Monthly principal and interest</b><output id="mA" class="mbox"></output><output id="mB" class="mbox"></output></div>
+<p class="sum" id="sum" aria-live="polite"></p>
+<table id="res"><thead><tr><th></th><th>Scenario A</th><th>Scenario B</th><th>B vs. A</th></tr></thead><tbody></tbody></table>
+<div class="lg"><span><i class="sw" style="border-color:var(--muted);border-top-style:dashed"></i>Scenario A</span><span><i class="sw" style="border-color:var(--accent)"></i>Scenario B</span>
+<label for="view" class="small muted">Chart shows</label><select id="view"><option value="bal">Remaining loan balance</option><option value="cum">Total interest paid so far</option></select></div>
+<div class="readout small" id="cro" aria-live="polite"></div>
+<div class="chartbox"><svg id="cc" viewBox="0 0 900 300" role="img" aria-label="Line chart comparing the two loans over time"></svg></div>
+<table style="margin-top:18px"><caption class="small muted" style="text-align:left;padding-bottom:6px">Year by year (balances are at the end of each year)</caption>
+<thead><tr><th>Year</th><th>A interest paid</th><th>B interest paid</th><th>A balance</th><th>B balance</th></tr></thead><tbody id="yr"></tbody></table>
+<div class="btns"><button class="alt" id="tog">Show all years</button></div>
+<p class="small muted" style="margin-top:10px">Principal and interest only. Excludes taxes, insurance, PMI, closing costs and points. Example numbers, not a quote.</p>
+</section>
+
+<section aria-labelledby="h-ex">
+<h2 id="h-ex">Exercise: does half a point matter?</h2>
+<p>Two lenders quote the same loan: <b>$350,000</b> over <b>30 years</b>. Lender A offers <b>7.00%</b> and Lender B offers <b>6.50%</b>. Enter whole-dollar answers. These numbers are fixed for practice and are not current quotes.</p>
+<div id="qs"></div>
+<div class="btns"><button id="chk">Check answers</button><button class="alt" id="show">Show answers</button><button class="alt" id="clr">Clear</button></div>
+<p class="small muted" id="tk" style="margin-top:12px"></p>
+</section>
+
+<footer class="small muted">
+<p>Source: Freddie Mac, Primary Mortgage Market Survey® (PMMS®), 30-year fixed rate mortgage average in the United States, retrieved from FRED, Federal Reserve Bank of St. Louis, series <a href="https://fred.stlouisfed.org/series/MORTGAGE30US">MORTGAGE30US</a>. <span id="range"></span></p>
+<p>Series copyright notice: “Copyright, 2016, Freddie Mac. Reprinted with permission.” Data are provided by Freddie Mac® as is, without warranty. These are weekly national averages for borrowers with 20% down and excellent credit, not personal quotes.</p>
+<p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. By using this site you agree to be bound by the <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html">FRED® API Terms of Use</a>.</p>
+<p>Educational use only. Not financial, tax or lending advice.</p>
+</footer>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var usd=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+var usd2=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+var MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dl(s){var p=s.split("-");return MO[+p[1]-1]+" "+(+p[2])+", "+p[0]}
+function pct(x){return (x*100).toFixed(2)+"%"}
+function pmt(r,n,P){return r===0?P/n:P*r/(1-Math.pow(1+r,-n))}
+// rates: loaded from data/rates.json (written weekly by the data job)
+function ud(s){var p=s.split("-");return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function my(s){var p=s.split("-");return MO[+p[1]-1]+" "+p[0]}
+function checkData(d){
+if(!d||!Array.isArray(d.dates)||!Array.isArray(d.rates)||d.dates.length<2||d.dates.length!==d.rates.length)throw new Error("unexpected format");
+d.rates.forEach(function(r,i){if(typeof r!=="number"||!(r>0&&r<1)||!/^\d{4}-\d\d-\d\d$/.test(d.dates[i]))throw new Error("bad value at "+i)})}
+function rateError(){
+$("now").textContent="\u2013";$("nowtxt").textContent="";$("readout").textContent="";
+$("chart").parentNode.hidden=true;$("stats").hidden=true;$("err").hidden=false;
+$("range").textContent="Rate data could not be loaded."}
+function renderRates(data){
+checkData(data);
+var D=data.dates,R=data.rates,n=R.length,cur=R[n-1],hi=Math.max.apply(null,R),lo=Math.min.apply(null,R);
+var avg=R.reduce(function(a,b){return a+b},0)/n;
+var above=R.filter(function(x){return x>cur}).length/n,below=R.filter(function(x){return x<cur}).length/n;
+var yrs=Math.round((ud(D[n-1])-ud(D[0]))/(365.25*864e5)),sp=yrs>=1?yrs+"-year":n+"-week";
+// change vs. a year ago: the week closest to 52 weeks before the latest, if within 10 days
+var tgt=ud(D[n-1])-364*864e5,j=0;D.forEach(function(d,i){if(Math.abs(ud(d)-tgt)<Math.abs(ud(D[j])-tgt))j=i});
+var chg="n/a";if(Math.abs(ud(D[j])-tgt)<=10*864e5){var c=Math.round((cur-R[j])*1e4)/100;chg=(c>0?"+":c<0?"\u2212":"")+Math.abs(c).toFixed(2)+" pts"}
+$("now").textContent=pct(cur);
+$("nowtxt").textContent="30-year fixed average, week of "+dl(D[n-1])+". Lower than "+Math.round(above*100)+"% of weeks since "+dl(D[0])+", and higher than "+Math.round(below*100)+"%.";
+$("stats").innerHTML=[[sp+" high",pct(hi)],[sp+" low",pct(lo)],[sp+" average",pct(avg)],["Change vs. a year ago",chg]].map(function(a){return "<div><span class='muted small'>"+a[0]+"</span><b>"+a[1]+"</b></div>"}).join("");
+$("range").textContent="Showing "+n+" weeks, "+dl(D[0])+" through "+dl(D[n-1])+"."+(data.updated?" Data last updated "+dl(data.updated)+".":"");
+// scenario defaults follow the latest rate unless the reader has already edited them
+if(!rateTouched){$("rA").value=(cur*100).toFixed(2);$("rB").value=Math.max(0.1,cur*100-0.5).toFixed(2);run()}
+// chart: y-axis fits the data with padding, in basis points to avoid float drift
+var W=900,H=330,L=46,Rt=14,T=14,B=30;
+var lb=lo*1e4,hb=hi*1e4,pad=Math.max(15,(hb-lb)*0.1),st=[25,50,100,200,500].filter(function(s){return (hb-lb+2*pad)/s<=6})[0]||1000;
+var b0=Math.floor((lb-pad)/st)*st,b1=Math.ceil((hb+pad)/st)*st,y0=b0/1e4,y1=b1/1e4,dp=st%100===0?0:st%50===0?1:2;
+$("chart").setAttribute("aria-label","Line chart of the weekly 30-year fixed mortgage rate from "+my(D[0])+" to "+my(D[n-1])+", ranging from "+pct(lo)+" to "+pct(hi));
+function X(i){return L+(W-L-Rt)*i/(n-1)}
+function Y(v){return T+(H-T-B)*(1-(v-y0)/(y1-y0))}
+var s="";
+for(var k=b0;k<=b1;k+=st){var v=k/1e4;s+="<line class='ax' x1='"+L+"' x2='"+(W-Rt)+"' y1='"+Y(v)+"' y2='"+Y(v)+"'/><text class='lbl' x='"+(L-8)+"' y='"+(Y(v)+4)+"' text-anchor='end'>"+(k/100).toFixed(dp)+"%</text>"}
+D.forEach(function(d,i){var p=d.split("-");if(i>0&&+p[2]<=7&&(+p[1]-1)%3===0){s+="<text class='lbl' x='"+X(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+MO[+p[1]-1]+" \u2019"+p[0].slice(2)+"</text>"}});
+s+="<line class='cur' x1='"+L+"' x2='"+(W-Rt)+"' y1='"+Y(cur)+"' y2='"+Y(cur)+"'/>";
+s+="<polyline class='line' points='"+R.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")+"'/>";
+s+="<line class='hov' id='hl' y1='"+T+"' y2='"+(H-B)+"' x1='0' x2='0' style='display:none'/><circle class='now' id='hd' r='5' cx='"+X(n-1)+"' cy='"+Y(cur)+"'/>";
+$("chart").innerHTML=s;
+function show(i){$("readout").textContent="Week of "+dl(D[i])+": "+pct(R[i]);$("hd").setAttribute("cx",X(i));$("hd").setAttribute("cy",Y(R[i]));var h=$("hl");h.setAttribute("x1",X(i));h.setAttribute("x2",X(i));h.style.display=i===n-1?"none":""}
+show(n-1);
+var svg=$("chart");
+function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;var i=Math.round((x-L)/(W-L-Rt)*(n-1));show(Math.max(0,Math.min(n-1,i)))}
+svg.addEventListener("pointermove",mv);svg.addEventListener("pointerdown",mv);svg.addEventListener("pointerleave",function(){show(n-1)});
+}
+var rateTouched=false;
+["rA","rB"].forEach(function(i){$(i).addEventListener("input",function(){rateTouched=true})});
+// compare
+function val(i){var v=parseFloat($(i).value);return isNaN(v)?0:v}
+function amort(price,down,rate,yrs,Y){
+var loan=Math.max(0,price-down),r=rate/1200,N=yrs*12,p=loan>0?pmt(r,N,loan):0,bal=loan,cum=0,rows=[{bal:loan,cum:0,yi:0}];
+for(var y=1;y<=Y;y++){var yi=0;for(var m=1;m<=12;m++){if((y-1)*12+m<=N&&bal>0.005){var i=bal*r;yi+=i;bal-=p-i}}
+if(y*12>=N)bal=0;cum+=yi;rows.push({bal:Math.max(0,bal),cum:cum,yi:yi})}
+return{loan:loan,down:Math.min(down,price),p:p,total:p*N,interest:Math.max(0,p*N-loan),rows:rows}}
+function sd(x,f){x=Math.round(x*100)/100;return x===0?"-":(x>0?"+":"-")+f.format(Math.abs(x))}
+function ph(x,f){x=Math.round(x*100)/100;return x===0?"the same":f.format(Math.abs(x))+(x<0?" lower":" higher")}
+function nice(x){var e=Math.pow(10,Math.floor(Math.log10(x))),f=x/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+function fk(v){return v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1000)+"k"}
+var allYears=false,S=null;
+function run(){
+var price=val("price"),Y=Math.max(val("tA"),val("tB"));
+var a=amort(price,val("dA"),val("rA"),val("tA"),Y),b=amort(price,val("dB"),val("rB"),val("tB"),Y);S={a:a,b:b,Y:Y};$("mA").textContent=usd2.format(a.p);$("mB").textContent=usd2.format(b.p);
+var d=b.p-a.p,di=b.interest-a.interest,dd=b.down-a.down;
+$("sum").textContent="Scenario B\u2019s monthly payment is "+ph(d,usd2)+" and its total interest is "+ph(di,usd)+".";
+var R=[["Loan amount",a.loan,b.loan,usd],["Cash down",a.down,b.down,usd],["Monthly principal and interest",a.p,b.p,usd2],["Total interest over the loan",a.interest,b.interest,usd],["Total paid, principal plus interest",a.total,b.total,usd]];
+document.querySelector("#res tbody").innerHTML=R.map(function(r,i){var dn=i===1&&price>0?" ("+Math.round(r[1]/price*100)+"%)":"",dm=i===1&&price>0?" ("+Math.round(r[2]/price*100)+"%)":"";return "<tr><td>"+r[0]+"</td><td>"+r[3].format(r[1])+dn+"</td><td>"+r[3].format(r[2])+dm+"</td><td>"+sd(r[2]-r[1],r[3])+"</td></tr>"}).join("");
+var ys=[];for(var y=1;y<=Y;y++){if(allYears||y===1||y%5===0||y===Y)ys.push(y)}
+$("yr").innerHTML=ys.map(function(y){return "<tr><td>"+y+"</td><td>"+usd.format(a.rows[y].yi)+"</td><td>"+usd.format(b.rows[y].yi)+"</td><td>"+usd.format(a.rows[y].bal)+"</td><td>"+usd.format(b.rows[y].bal)+"</td></tr>"}).join("");
+draw()}
+var CW=900,CH=300,CL=56,CR=14,CT=14,CB=30;
+function draw(){
+if(!S)return;var k=$("view").value,A=S.a.rows.map(function(r){return r[k]}),B=S.b.rows.map(function(r){return r[k]}),Y=S.Y;
+var mx=Math.max.apply(null,A.concat(B))||1,st=nice(mx/4),top=st*Math.ceil(mx/st);
+function X(i){return CL+(CW-CL-CR)*i/Y}function V(v){return CT+(CH-CT-CB)*(1-v/top)}
+var s="";for(var v=0;v<=top+1e-6;v+=st){s+="<line class='ax' x1='"+CL+"' x2='"+(CW-CR)+"' y1='"+V(v)+"' y2='"+V(v)+"'/><text class='lbl' x='"+(CL-8)+"' y='"+(V(v)+4)+"' text-anchor='end'>"+fk(v)+"</text>"}
+for(var i=0;i<=Y;i+=5){s+="<text class='lbl' x='"+X(i)+"' y='"+(CH-8)+"' text-anchor='middle'>Yr "+i+"</text>"}
+function pl(arr,c){return "<polyline class='"+c+"' points='"+arr.map(function(v,i){return X(i).toFixed(1)+","+V(v).toFixed(1)}).join(" ")+"'/>"}
+s+=pl(A,"lA")+pl(B,"lB")+"<line class='hov' id='ch' y1='"+CT+"' y2='"+(CH-CB)+"' x1='0' x2='0' style='display:none'/>";
+$("cc").innerHTML=s;$("cro").textContent="Move across the chart to compare a given year.";
+$("cc").onpointermove=$("cc").onpointerdown=function(e){var r=this.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*CW,i=Math.max(0,Math.min(Y,Math.round((x-CL)/(CW-CL-CR)*Y)));
+var h=$("ch");h.setAttribute("x1",X(i));h.setAttribute("x2",X(i));h.style.display="";
+$("cro").textContent="Year "+i+": Scenario A "+usd.format(A[i])+", Scenario B "+usd.format(B[i])};
+$("cc").onpointerleave=function(){$("ch").style.display="none";$("cro").textContent="Move across the chart to compare a given year."}}
+["price","dA","dB","rA","rB","tA","tB"].forEach(function(i){$(i).addEventListener("input",run);$(i).addEventListener("change",run)});
+$("view").addEventListener("change",draw);
+$("tog").addEventListener("click",function(){allYears=!allYears;this.textContent=allYears?"Show key years":"Show all years";run()});
+run();
+// exercise
+var A=pmt(0.07/12,360,350000),Bp=pmt(0.065/12,360,350000);
+var Q=[["1. Monthly principal and interest with Lender A",A,1,"Use the loan, the monthly rate (annual rate divided by 12) and 360 payments."],["2. Monthly principal and interest with Lender B",Bp,1,"Same loan and term, with the lower rate."],["3. Monthly savings with Lender B",A-Bp,1,"Subtract your answer to 2 from your answer to 1."],["4. Total interest saved over the 30 years",(A-Bp)*360,50,"Monthly savings times the number of payments."]];
+$("qs").innerHTML=Q.map(function(q,i){return "<div class='q'><label for='a"+i+"'>"+q[0]+"</label><input id='a"+i+"' type='number' step='1' placeholder='$'><span class='res' id='r"+i+"' aria-live='polite'></span><small>Hint: "+q[3]+"</small></div>"}).join("");
+function chk(){var ok=0;Q.forEach(function(q,i){var el=$("a"+i),o=$("r"+i);if(el.value===""){o.textContent="";o.className="res";return}var good=Math.abs(parseFloat(el.value)-q[1])<=q[2];if(good)ok++;o.textContent=good?"Correct":"Not quite. Check your math";o.className="res "+(good?"ok":"no")});
+$("tk").textContent=ok===4?"All four correct. Half a point looks small, but over 30 years it adds up to tens of thousands of dollars. Compare it against closing costs and points before you choose a lender.":""}
+$("chk").addEventListener("click",chk);
+$("show").addEventListener("click",function(){Q.forEach(function(q,i){$("a"+i).value=Math.round(q[1])});chk()});
+$("clr").addEventListener("click",function(){Q.forEach(function(q,i){$("a"+i).value="";$("r"+i).textContent=""});$("tk").textContent=""});
+// load rates last, so the calculator and exercise work even if this fails
+fetch("data/rates.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(renderRates).catch(function(e){if(window.console)console.error("rates.json:",e);rateError()});
+})();
+</script>
+</body>
+</html>
