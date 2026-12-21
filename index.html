@@ -29,7 +29,7 @@ section{border-top:2px solid var(--ink);margin-top:36px;padding-top:18px}
 .chartbox{position:relative;margin-top:6px}
 svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .ax{stroke:var(--rule);stroke-width:1}
-.lbl{fill:var(--muted);font:11px "IBM Plex Sans",sans-serif}
+.lbl{fill:var(--muted);font:12px "IBM Plex Sans",sans-serif}
 .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
 .now{fill:var(--mark);stroke:var(--paper);stroke-width:2}
 .cur{stroke:var(--mark);stroke-width:1;stroke-dasharray:4 4}
@@ -143,6 +143,8 @@ var usd2=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 var MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dl(s){var p=s.split("-");return MO[+p[1]-1]+" "+(+p[2])+", "+p[0]}
 function pct(x){return (x*100).toFixed(2)+"%"}
+// size an SVG chart to its box (capped at the desktop design width) so labels keep their real pixel size on phones
+function fit(svg,h){var w=Math.round(svg.parentNode.clientWidth)||900;w=Math.max(280,Math.min(900,w));var ht=w>=600?h:Math.max(220,Math.round(w*0.7));svg.setAttribute("viewBox","0 0 "+w+" "+ht);return{W:w,H:ht}}
 function pmt(r,n,P){return r===0?P/n:P*r/(1-Math.pow(1+r,-n))}
 // rates: loaded from data/rates.json (written weekly by the data job)
 function ud(s){var p=s.split("-");return Date.UTC(+p[0],+p[1]-1,+p[2])}
@@ -176,20 +178,24 @@ var b0=Math.floor((lb-pad)/st)*st,b1=Math.ceil((hb+pad)/st)*st,y0=b0/1e4,y1=b1/1
 $("chart").setAttribute("aria-label","Line chart of the weekly 30-year fixed mortgage rate from "+my(D[0])+" to "+my(D[n-1])+", ranging from "+pct(lo)+" to "+pct(hi));
 function X(i){return L+(W-L-Rt)*i/(n-1)}
 function Y(v){return T+(H-T-B)*(1-(v-y0)/(y1-y0))}
+function plot(){
+var sz=fit($("chart"),330);W=sz.W;H=sz.H;var every=W<600?6:3;
 var s="";
 for(var k=b0;k<=b1;k+=st){var v=k/1e4;s+="<line class='ax' x1='"+L+"' x2='"+(W-Rt)+"' y1='"+Y(v)+"' y2='"+Y(v)+"'/><text class='lbl' x='"+(L-8)+"' y='"+(Y(v)+4)+"' text-anchor='end'>"+(k/100).toFixed(dp)+"%</text>"}
-D.forEach(function(d,i){var p=d.split("-");if(i>0&&+p[2]<=7&&(+p[1]-1)%3===0){s+="<text class='lbl' x='"+X(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+MO[+p[1]-1]+" \u2019"+p[0].slice(2)+"</text>"}});
+D.forEach(function(d,i){var p=d.split("-");if(i>0&&d.slice(0,7)!==D[i-1].slice(0,7)&&(+p[1]-1)%every===0){s+="<text class='lbl' x='"+X(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+MO[+p[1]-1]+" \u2019"+p[0].slice(2)+"</text>"}});
 s+="<line class='cur' x1='"+L+"' x2='"+(W-Rt)+"' y1='"+Y(cur)+"' y2='"+Y(cur)+"'/>";
 s+="<polyline class='line' points='"+R.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")+"'/>";
 s+="<line class='hov' id='hl' y1='"+T+"' y2='"+(H-B)+"' x1='0' x2='0' style='display:none'/><circle class='now' id='hd' r='5' cx='"+X(n-1)+"' cy='"+Y(cur)+"'/>";
 $("chart").innerHTML=s;
-function show(i){$("readout").textContent="Week of "+dl(D[i])+": "+pct(R[i]);$("hd").setAttribute("cx",X(i));$("hd").setAttribute("cy",Y(R[i]));var h=$("hl");h.setAttribute("x1",X(i));h.setAttribute("x2",X(i));h.style.display=i===n-1?"none":""}
-show(n-1);
-var svg=$("chart");
-function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;var i=Math.round((x-L)/(W-L-Rt)*(n-1));show(Math.max(0,Math.min(n-1,i)))}
-svg.addEventListener("pointermove",mv);svg.addEventListener("pointerdown",mv);svg.addEventListener("pointerleave",function(){show(n-1)});
+showRate=function(i){$("readout").textContent="Week of "+dl(D[i])+": "+pct(R[i]);$("hd").setAttribute("cx",X(i));$("hd").setAttribute("cy",Y(R[i]));var h=$("hl");h.setAttribute("x1",X(i));h.setAttribute("x2",X(i));h.style.display=i===n-1?"none":""}
+showRate(n-1);
 }
-var rateTouched=false;
+plot();replotRates=plot;
+var svg=$("chart");
+function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;var i=Math.round((x-L)/(W-L-Rt)*(n-1));showRate(Math.max(0,Math.min(n-1,i)))}
+svg.addEventListener("pointermove",mv);svg.addEventListener("pointerdown",mv);svg.addEventListener("pointerleave",function(){showRate(n-1)});
+}
+var rateTouched=false,replotRates=null,showRate=null;
 ["rA","rB"].forEach(function(i){$(i).addEventListener("input",function(){rateTouched=true})});
 // compare
 function val(i){var v=parseFloat($(i).value);return isNaN(v)?0:v}
@@ -215,11 +221,11 @@ $("yr").innerHTML=ys.map(function(y){return "<tr><td>"+y+"</td><td>"+usd.format(
 draw()}
 var CW=900,CH=300,CL=56,CR=14,CT=14,CB=30;
 function draw(){
-if(!S)return;var k=$("view").value,A=S.a.rows.map(function(r){return r[k]}),B=S.b.rows.map(function(r){return r[k]}),Y=S.Y;
+if(!S)return;var sz=fit($("cc"),300);CW=sz.W;CH=sz.H;var k=$("view").value,A=S.a.rows.map(function(r){return r[k]}),B=S.b.rows.map(function(r){return r[k]}),Y=S.Y;
 var mx=Math.max.apply(null,A.concat(B))||1,st=nice(mx/4),top=st*Math.ceil(mx/st);
 function X(i){return CL+(CW-CL-CR)*i/Y}function V(v){return CT+(CH-CT-CB)*(1-v/top)}
 var s="";for(var v=0;v<=top+1e-6;v+=st){s+="<line class='ax' x1='"+CL+"' x2='"+(CW-CR)+"' y1='"+V(v)+"' y2='"+V(v)+"'/><text class='lbl' x='"+(CL-8)+"' y='"+(V(v)+4)+"' text-anchor='end'>"+fk(v)+"</text>"}
-for(var i=0;i<=Y;i+=5){s+="<text class='lbl' x='"+X(i)+"' y='"+(CH-8)+"' text-anchor='middle'>Yr "+i+"</text>"}
+for(var i=0;i<=Y;i+=(CW<360&&Y>15?10:5)){s+="<text class='lbl' x='"+X(i)+"' y='"+(CH-8)+"' text-anchor='middle'>Yr "+i+"</text>"}
 function pl(arr,c){return "<polyline class='"+c+"' points='"+arr.map(function(v,i){return X(i).toFixed(1)+","+V(v).toFixed(1)}).join(" ")+"'/>"}
 s+=pl(A,"lA")+pl(B,"lB")+"<line class='hov' id='ch' y1='"+CT+"' y2='"+(CH-CB)+"' x1='0' x2='0' style='display:none'/>";
 $("cc").innerHTML=s;$("cro").textContent="Move across the chart to compare a given year.";
@@ -229,6 +235,7 @@ $("cro").textContent="Year "+i+": Scenario A "+usd.format(A[i])+", Scenario B "+
 $("cc").onpointerleave=function(){$("ch").style.display="none";$("cro").textContent="Move across the chart to compare a given year."}}
 ["price","dA","dB","rA","rB","tA","tB"].forEach(function(i){$(i).addEventListener("input",run);$(i).addEventListener("change",run)});
 $("view").addEventListener("change",draw);
+var lastW=0,rz=0;window.addEventListener("resize",function(){cancelAnimationFrame(rz);rz=requestAnimationFrame(function(){var w=$("cc").parentNode.clientWidth;if(w===lastW)return;lastW=w;if(replotRates)replotRates();draw()})});
 $("tog").addEventListener("click",function(){allYears=!allYears;this.textContent=allYears?"Show key years":"Show all years";run()});
 run();
 // exercise
